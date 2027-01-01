@@ -229,23 +229,36 @@ function abortPress() {
   suppressClick = true;
 }
 
+function openByLongPress() {
+  endPress();
+  suppressClick = true;
+  openMenu();
+}
+
+function movedTooFar(event) {
+  return Math.hypot(event.clientX - press.x, event.clientY - press.y) > 10;
+}
+
 themeToggle.addEventListener('pointerdown', event => {
   if (!event.isPrimary || event.button !== 0) return;
   endPress();
   suppressClick = false;
-  press = { x: event.clientX, y: event.clientY };
-  longPressTimer = window.setTimeout(() => {
-    press = null;
-    suppressClick = true;
-    openMenu();
-  }, 500);
+  press = { x: event.clientX, y: event.clientY, at: event.timeStamp };
+  // 버튼 밖으로 나가도 이동과 손 떼기를 계속 받는다. pointerleave는 오취소가 있어 쓰지 않는다.
+  themeToggle.setPointerCapture?.(event.pointerId);
+  longPressTimer = window.setTimeout(openByLongPress, 500);
 });
 themeToggle.addEventListener('pointermove', event => {
-  if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 10) abortPress();
+  if (press && movedTooFar(event)) abortPress();
 });
-themeToggle.addEventListener('pointerup', endPress);
+themeToggle.addEventListener('pointerup', event => {
+  if (!press) return;
+  if (movedTooFar(event)) abortPress();
+  // 타이머가 늦거나 실행되지 않았어도 누른 시간으로 길게 누르기를 판정한다.
+  else if (event.timeStamp - press.at >= 500) openByLongPress();
+  else endPress();
+});
 themeToggle.addEventListener('pointercancel', abortPress);
-themeToggle.addEventListener('pointerleave', abortPress);
 themeToggle.addEventListener('blur', abortPress);
 window.addEventListener('blur', abortPress);
 themeToggle.addEventListener('mousedown', event => event.preventDefault());
