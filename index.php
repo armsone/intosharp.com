@@ -44,7 +44,17 @@
       --radius: 28px;
     }
 
-    [data-theme="dark"] {
+    [data-theme="light"],
+    [data-theme="friday"],
+    [data-theme="medium"],
+    [data-theme="auto"][data-theme-resolved="light"] {
+      color-scheme: light;
+    }
+
+    [data-theme="night"],
+    [data-theme="dark"],
+    [data-theme="jarvis"],
+    [data-theme="auto"][data-theme-resolved="night"] {
       color-scheme: dark;
       --paper: #111613;
       --paper-deep: #181f1b;
@@ -55,6 +65,19 @@
       --accent: #ff795d;
       --accent-soft: #4b2922;
       --shadow: 0 18px 55px rgba(0, 0, 0, .24);
+    }
+
+    [data-theme="ultron"] {
+      color-scheme: dark;
+      --paper: #121316;
+      --paper-deep: #1a1c20;
+      --card: #1a1c20;
+      --ink: #e6e7ea;
+      --muted: #8e929b;
+      --line: #2b2e34;
+      --accent: #f2566a;
+      --accent-soft: #3a1c24;
+      --shadow: 0 18px 55px rgba(0, 0, 0, .36);
     }
 
     * { box-sizing: border-box; }
@@ -513,6 +536,56 @@
       *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
     }
   </style>
+  <script>
+    (() => {
+      'use strict';
+
+      function normalizeMode(value) {
+        switch (String(value || '').trim().toLowerCase()) {
+          case 'auto':
+          case 'system':
+            return 'auto';
+          case 'light':
+          case 'friday':
+          case 'medium':
+          case 'day':
+          case 'daylight':
+            return 'light';
+          case 'night':
+          case 'dark':
+          case 'jarvis':
+            return 'night';
+          case 'ultron':
+            return 'ultron';
+          default:
+            return null;
+        }
+      }
+
+      function resolveMode(mode) {
+        if (mode !== 'auto') return mode;
+        const hour = new Date().getHours();
+        return hour >= 6 && hour < 18 ? 'light' : 'night';
+      }
+
+      let mode = 'auto';
+      try {
+        const saved = localStorage.getItem('intosh-theme');
+        mode = normalizeMode(saved) || mode;
+      } catch (error) {
+        mode = 'auto';
+      }
+
+      const resolved = resolveMode(mode);
+      document.documentElement.dataset.theme = mode;
+      document.documentElement.dataset.themeResolved = resolved;
+      document.documentElement.dataset.mode = mode;
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) {
+        meta.setAttribute('content', resolved === 'ultron' ? '#121316' : resolved === 'night' ? '#111613' : '#f4f0e7');
+      }
+    })();
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#bookmarks">바로가기로 건너뛰기</a>
@@ -1239,20 +1312,109 @@
         });
       });
 
-      function applyTheme(theme) {
-        document.documentElement.dataset.theme = theme;
-        themeToggle.textContent = theme === 'dark' ? '☀' : '◐';
-        themeToggle.setAttribute('aria-label', theme === 'dark' ? '밝은 화면으로 전환' : '어두운 화면으로 전환');
-        document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#111613' : '#f4f0e7';
+      const MODES = ['auto', 'light', 'night', 'ultron'];
+      const ICONS = { auto: '◐', light: '☀', night: '☾', ultron: '◈' };
+      const THEME_COLORS = { light: '#f4f0e7', night: '#111613', ultron: '#121316' };
+
+      function normalizeMode(value) {
+        switch (String(value || '').trim().toLowerCase()) {
+          case 'auto':
+          case 'system':
+            return 'auto';
+          case 'light':
+          case 'friday':
+          case 'medium':
+          case 'day':
+          case 'daylight':
+            return 'light';
+          case 'night':
+          case 'dark':
+          case 'jarvis':
+            return 'night';
+          case 'ultron':
+            return 'ultron';
+          default:
+            return null;
+        }
       }
 
-      const savedTheme = localStorage.getItem('intosh-theme');
-      applyTheme(savedTheme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
-      themeToggle.addEventListener('click', () => {
-        const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-        localStorage.setItem('intosh-theme', next);
-        applyTheme(next);
+      function resolveMode(mode) {
+        if (mode !== 'auto') return mode;
+        const hour = new Date().getHours();
+        return hour >= 6 && hour < 18 ? 'light' : 'night';
+      }
+
+      function themeLabel(mode, resolved) {
+        if (mode === 'auto') return `자동 테마 · 현재 ${resolved === 'light' ? '라이트' : '나이트'}`;
+        return { light: '나이트 테마로 전환', night: '울트론 테마로 전환', ultron: '라이트 테마로 전환' }[mode];
+      }
+
+      function applyTheme(theme, persist = true) {
+        const mode = normalizeMode(theme) || 'auto';
+        const resolved = resolveMode(mode);
+        document.documentElement.dataset.theme = mode;
+        document.documentElement.dataset.themeResolved = resolved;
+        document.documentElement.dataset.mode = mode;
+        themeToggle.textContent = ICONS[mode];
+        themeToggle.setAttribute('aria-label', themeLabel(mode, resolved));
+        document.querySelector('meta[name="theme-color"]').content = THEME_COLORS[resolved];
+        if (persist) {
+          try {
+            localStorage.setItem('intosh-theme', mode);
+          } catch (error) {
+            /* 저장소를 사용할 수 없어도 테마 전환은 유지한다. */
+          }
+        }
+      }
+
+      let savedTheme = 'auto';
+      try {
+        savedTheme = normalizeMode(localStorage.getItem('intosh-theme')) || 'auto';
+      } catch (error) {
+        savedTheme = 'auto';
+      }
+      applyTheme(savedTheme, false);
+
+      let longPressTimer = null;
+      let suppressClick = false;
+
+      function cycleShort(mode) {
+        if (mode === 'auto') return 'light';
+        return { light: 'night', night: 'ultron', ultron: 'light' }[mode];
+      }
+
+      function cycleLong(mode) {
+        const index = MODES.indexOf(mode);
+        return MODES[(index + 1) % MODES.length];
+      }
+
+      themeToggle.addEventListener('pointerdown', event => {
+        if (typeof event.button === 'number' && event.button !== 0) return;
+        suppressClick = false;
+        longPressTimer = window.setTimeout(() => {
+          suppressClick = true;
+          applyTheme(cycleLong(document.documentElement.dataset.theme || 'auto'));
+        }, 500);
       });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(eventName => {
+        themeToggle.addEventListener(eventName, () => window.clearTimeout(longPressTimer));
+      });
+      themeToggle.addEventListener('pointercancel', () => { suppressClick = false; });
+      themeToggle.addEventListener('contextmenu', event => event.preventDefault());
+      themeToggle.addEventListener('click', () => {
+        if (suppressClick) {
+          suppressClick = false;
+          return;
+        }
+        const mode = document.documentElement.dataset.theme || 'auto';
+        applyTheme(cycleShort(mode));
+      });
+
+      window.setInterval(() => {
+        if (document.documentElement.dataset.theme !== 'auto') return;
+        const resolved = resolveMode('auto');
+        if (resolved !== document.documentElement.dataset.themeResolved) applyTheme('auto', false);
+      }, 60_000);
 
       function updateClock() {
         document.getElementById('clock').textContent = new Intl.DateTimeFormat('ko-KR', {
