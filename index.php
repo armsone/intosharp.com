@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f0e7">
+  <meta name="theme-color" content="#f7efe3">
   <meta name="color-scheme" content="light dark">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -32,14 +32,22 @@
   <style>
     :root {
       color-scheme: light;
-      --paper: #f4f0e7;
-      --paper-deep: #eae4d8;
-      --card: rgba(255, 253, 248, .86);
-      --ink: #17211d;
-      --muted: #6f756f;
-      --line: rgba(23, 33, 29, .12);
-      --accent: #ff6846;
-      --accent-soft: #ffe1d8;
+      --paper: #f7efe3;
+      --paper-deep: #f0e2cc;
+      --card: #fffaf1;
+      --menu-bg: #fffdf8;
+      --ink: #2a1f16;
+      --muted: #725b45;
+      --line: #e8d8c0;
+      --accent: #9a4a12;
+      --accent-soft: #f6dfc0;
+      --on-accent: #fff;
+      --danger: #a3204a;
+      --on-danger: #fff;
+      --feature-bg: #2a1f16;
+      --feature-ink: #fffaf1;
+      --feature-muted: #d3bb98;
+      --feature-accent: #f0b45c;
       --shadow: 0 18px 55px rgba(58, 49, 36, .09);
       --radius: 28px;
     }
@@ -56,27 +64,43 @@
     [data-theme="jarvis"],
     [data-theme="auto"][data-theme-resolved="night"] {
       color-scheme: dark;
-      --paper: #111613;
-      --paper-deep: #181f1b;
-      --card: rgba(28, 36, 31, .84);
-      --ink: #f4f0e7;
-      --muted: #a8afa9;
-      --line: rgba(255, 255, 255, .12);
-      --accent: #ff795d;
-      --accent-soft: #4b2922;
+      --paper: #0c1420;
+      --paper-deep: #1c2d44;
+      --card: #121c2b;
+      --menu-bg: #162337;
+      --ink: #e3edf7;
+      --muted: #8da2b8;
+      --line: #20324a;
+      --accent: #4cc2e6;
+      --accent-soft: #12324a;
+      --on-accent: #04202b;
+      --danger: #f28b82;
+      --on-danger: #04202b;
+      --feature-bg: #121c2b;
+      --feature-ink: #e3edf7;
+      --feature-muted: #8da2b8;
+      --feature-accent: #4cc2e6;
       --shadow: 0 18px 55px rgba(0, 0, 0, .24);
     }
 
     [data-theme="ultron"] {
       color-scheme: dark;
       --paper: #121316;
-      --paper-deep: #1a1c20;
+      --paper-deep: #202328;
       --card: #1a1c20;
+      --menu-bg: #202328;
       --ink: #e6e7ea;
       --muted: #8e929b;
       --line: #2b2e34;
       --accent: #f2566a;
-      --accent-soft: #3a1c24;
+      --accent-soft: #3a1a20;
+      --on-accent: #1a0508;
+      --danger: #ff9a9a;
+      --on-danger: #1a0508;
+      --feature-bg: #1a1c20;
+      --feature-ink: #e6e7ea;
+      --feature-muted: #8e929b;
+      --feature-accent: #f2566a;
       --shadow: 0 18px 55px rgba(0, 0, 0, .36);
     }
 
@@ -89,8 +113,8 @@
       min-height: 100vh;
       color: var(--ink);
       background:
-        radial-gradient(circle at 8% 0%, rgba(255, 104, 70, .12), transparent 27rem),
-        radial-gradient(circle at 92% 24%, rgba(60, 145, 117, .10), transparent 24rem),
+        radial-gradient(circle at 8% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 27rem),
+        radial-gradient(circle at 92% 24%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 24rem),
         var(--paper);
       font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
       transition: color .2s ease, background-color .2s ease;
@@ -118,7 +142,7 @@
     .brand-mark {
       width: 35px; height: 35px; display: grid; place-items: center;
       border-radius: 12px; color: #fff; background: var(--accent); font-size: 23px; line-height: 1;
-      box-shadow: 0 8px 22px rgba(255, 104, 70, .25);
+      box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 25%, transparent);
     }
 
     .top-actions { display: flex; align-items: center; gap: 12px; color: var(--muted); }
@@ -128,6 +152,17 @@
       display: grid; place-items: center; background: var(--card); cursor: pointer;
     }
     .theme-toggle:hover { border-color: var(--accent); }
+    .theme-control { position: relative; }
+    #themeToggle { color: var(--accent); touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    #themeToggle svg { pointer-events: none; }
+    .theme-icon { width: 20px; height: 20px; flex: 0 0 auto; }
+    .theme-menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 50; min-width: 168px; display: grid; gap: 4px; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--menu-bg); box-shadow: var(--shadow); }
+    .theme-menu[hidden] { display: none; }
+    .theme-menu button { min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 0; border-radius: 9px; background: transparent; color: var(--ink); font-size: 13px; white-space: nowrap; cursor: pointer; }
+    .theme-menu button:hover { background: var(--accent-soft); }
+    .theme-menu button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .theme-menu button[aria-checked="true"] { background: var(--accent-soft); font-weight: 700; }
+    .theme-menu button[aria-checked="true"]::after { content: '✓'; margin-left: auto; padding-left: 10px; }
 
     main { width: min(1180px, calc(100% - 40px)); margin: 0 auto; }
     .hero { padding: 70px 0 52px; text-align: center; }
@@ -144,7 +179,7 @@
       border: 1px solid var(--line); border-radius: 24px; background: var(--card);
       box-shadow: var(--shadow); backdrop-filter: blur(18px);
     }
-    .command:focus-within { border-color: rgba(255, 104, 70, .72); box-shadow: 0 20px 60px rgba(255, 104, 70, .12); }
+    .command:focus-within { border-color: color-mix(in srgb, var(--accent) 72%, transparent); box-shadow: 0 20px 60px color-mix(in srgb, var(--accent) 12%, transparent); }
     .command-prefix { color: var(--accent); font-size: 28px; font-weight: 800; }
     .command input {
       min-width: 0; flex: 1; border: 0; outline: 0; color: var(--ink); background: transparent;
@@ -153,7 +188,7 @@
     .command input::placeholder { color: color-mix(in srgb, var(--muted) 72%, transparent); }
     .go {
       width: 52px; height: 52px; flex: 0 0 auto; border: 0; border-radius: 17px;
-      color: #fff; background: var(--accent); font-size: 22px; cursor: pointer;
+      color: var(--on-accent); background: var(--accent); font-size: 22px; cursor: pointer;
       transition: transform .15s ease;
     }
     .go:hover { transform: translateY(-2px); }
@@ -299,15 +334,15 @@
     span.archive-chip { color: var(--muted); text-decoration: line-through; }
 
     .legacy {
-      margin: 72px 0 0; padding: 40px; border-radius: 34px; color: #f8f3e9;
-      background: #19241f; display: grid; grid-template-columns: .85fr 1.15fr; gap: 44px;
+      margin: 72px 0 0; padding: 40px; border-radius: 34px; color: var(--feature-ink);
+      background: var(--feature-bg); border: 1px solid var(--line); display: grid; grid-template-columns: .85fr 1.15fr; gap: 44px;
     }
     .legacy h2 { margin: 0; font-size: clamp(28px, 4vw, 44px); line-height: 1.16; letter-spacing: -.045em; }
-    .legacy h2 span { color: var(--accent); }
+    .legacy h2 span, .legacy .kicker { color: var(--feature-accent); }
     .legacy-copy { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
-    .legacy-copy article { padding-top: 13px; border-top: 1px solid rgba(255, 255, 255, .18); }
+    .legacy-copy article { padding-top: 13px; border-top: 1px solid color-mix(in srgb, var(--feature-ink) 18%, transparent); }
     .legacy-copy strong { display: block; margin-bottom: 7px; font-size: 14px; }
-    .legacy-copy p { margin: 0; color: #acb6b0; font-size: 13px; line-height: 1.65; }
+    .legacy-copy p { margin: 0; color: var(--feature-muted); font-size: 13px; line-height: 1.65; }
 
     footer {
       width: min(1180px, calc(100% - 40px)); margin: 0 auto; padding: 38px 0 42px;
@@ -341,10 +376,10 @@
       color: var(--ink); background: var(--paper); font: inherit; outline: none;
     }
     .login-form input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-    .login-error { min-height: 17px; margin: 0 !important; color: #c43f38 !important; }
+    .login-error { min-height: 17px; margin: 0 !important; color: var(--danger) !important; }
     .login-actions { display: flex; justify-content: flex-end; gap: 8px; }
     .login-actions button { padding: 9px 13px; border: 1px solid var(--line); border-radius: 10px; background: transparent; cursor: pointer; }
-    .login-actions button[type="submit"] { color: #fff; border-color: var(--accent); background: var(--accent); }
+    .login-actions button[type="submit"] { color: var(--on-accent); border-color: var(--accent); background: var(--accent); }
     .admin-controls { display: flex; align-items: center; gap: 5px; }
     .admin-control {
       min-width: 28px; min-height: 28px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 9px;
@@ -352,8 +387,8 @@
     }
     .admin-control:hover { border-color: var(--accent); color: var(--ink); }
     .admin-control:disabled { opacity: .35; cursor: default; }
-    .admin-control.admin-primary { padding-inline: 12px; color: #fff; border-color: var(--accent); background: var(--accent); }
-    .admin-control.admin-danger { color: #fff; border-color: #d94c45; border-radius: 999px; background: #d94c45; font-size: 17px; line-height: 1; }
+    .admin-control.admin-primary { padding-inline: 12px; color: var(--on-accent); border-color: var(--accent); background: var(--accent); }
+    .admin-control.admin-danger { color: var(--on-danger); border-color: var(--danger); border-radius: 999px; background: var(--danger); font-size: 17px; line-height: 1; }
     .admin-control.admin-star { border-radius: 999px; font-size: 15px; }
     .admin-control.admin-star.active { color: #7a5800; border-color: #f1b400; background: #ffd85a; }
     .admin-mode .card { position: relative; }
@@ -582,7 +617,7 @@
       document.documentElement.dataset.mode = mode;
       const meta = document.querySelector('meta[name="theme-color"]');
       if (meta) {
-        meta.setAttribute('content', resolved === 'ultron' ? '#121316' : resolved === 'night' ? '#111613' : '#f4f0e7');
+        meta.setAttribute('content', resolved === 'ultron' ? '#121316' : resolved === 'night' ? '#0c1420' : '#f7efe3');
       }
     })();
   </script>
@@ -603,7 +638,10 @@
     <div class="top-actions">
       <button class="admin-login-button" id="adminLoginButton" type="button">관리자 로그인</button>
       <time id="clock" aria-label="현재 시각"></time>
-      <button class="theme-toggle" id="themeToggle" type="button" aria-label="어두운 화면으로 전환">◐</button>
+      <div class="theme-control">
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="병기스타일 테마" aria-haspopup="menu" aria-expanded="false" aria-controls="themeMenu">◐</button>
+        <div class="theme-menu" id="themeMenu" role="menu" aria-label="병기스타일 테마 선택" hidden></div>
+      </div>
     </div>
   </header>
 
@@ -1313,8 +1351,21 @@
       });
 
       const MODES = ['auto', 'light', 'night', 'ultron'];
-      const ICONS = { auto: '◐', light: '☀', night: '☾', ultron: '◈' };
-      const THEME_COLORS = { light: '#f4f0e7', night: '#111613', ultron: '#121316' };
+      const NAMES = { auto: '자동', light: '라이트', night: '나이트', ultron: '울트론' };
+      const ICON_BODIES = {
+        auto: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/>',
+        light: '<path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><path d="M12 9V6.5M12 17.5V15M9 12H6.5M17.5 12H15" stroke-width="1.4"/>',
+        night: '<circle cx="12" cy="12" r="9" stroke-dasharray="15.4 3.45" transform="rotate(-80 12 12)"/><circle cx="12" cy="12" r="5" stroke-width="1.4"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/>',
+        ultron: '<path d="M6 4v9a6 6 0 0 0 12 0V4"/>'
+      };
+      const THEME_COLORS = { light: '#f7efe3', night: '#0c1420', ultron: '#121316' };
+      const STORAGE_KEY = 'intosh-theme';
+      const themeControl = themeToggle.closest('.theme-control');
+      const themeMenu = document.getElementById('themeMenu');
+      let boundaryTimer = 0;
+      let longPressTimer = 0;
+      let press = null;
+      let suppressClick = false;
 
       function normalizeMode(value) {
         switch (String(value || '').trim().toLowerCase()) {
@@ -1344,9 +1395,41 @@
         return hour >= 6 && hour < 18 ? 'light' : 'night';
       }
 
-      function themeLabel(mode, resolved) {
-        if (mode === 'auto') return `자동 테마 · 현재 ${resolved === 'light' ? '라이트' : '나이트'}`;
-        return { light: '나이트 테마로 전환', night: '울트론 테마로 전환', ultron: '라이트 테마로 전환' }[mode];
+      function currentMode() {
+        return document.documentElement.dataset.theme || 'auto';
+      }
+
+      function nextMode(mode) {
+        return { auto: 'light', light: 'night', night: 'ultron', ultron: 'light' }[mode];
+      }
+
+      function themeIcon(mode) {
+        return `<svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICON_BODIES[mode]}</svg>`;
+      }
+
+      const menuItems = MODES.map(mode => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.tabIndex = -1;
+        item.setAttribute('role', 'menuitemradio');
+        item.dataset.themeOption = mode;
+        item.innerHTML = `${themeIcon(mode)}<span>${NAMES[mode]}</span>`;
+        item.addEventListener('click', () => {
+          applyTheme(mode);
+          closeMenu(true);
+        });
+        themeMenu.appendChild(item);
+        return item;
+      });
+
+      function scheduleBoundary() {
+        window.clearTimeout(boundaryTimer);
+        if (currentMode() !== 'auto') return;
+        const now = new Date();
+        const next = new Date(now);
+        const hour = now.getHours();
+        next.setHours(hour < 6 ? 6 : hour < 18 ? 18 : 30, 0, 0, 0);
+        boundaryTimer = window.setTimeout(refreshAuto, next - now + 50);
       }
 
       function applyTheme(theme, persist = true) {
@@ -1355,66 +1438,138 @@
         document.documentElement.dataset.theme = mode;
         document.documentElement.dataset.themeResolved = resolved;
         document.documentElement.dataset.mode = mode;
-        themeToggle.textContent = ICONS[mode];
-        themeToggle.setAttribute('aria-label', themeLabel(mode, resolved));
-        document.querySelector('meta[name="theme-color"]').content = THEME_COLORS[resolved];
+        if (themeToggle.dataset.icon !== mode) {
+          themeToggle.dataset.icon = mode;
+          themeToggle.innerHTML = themeIcon(mode);
+        }
+        const current = mode === 'auto' ? `자동, 지금 ${NAMES[resolved]}` : NAMES[mode];
+        themeToggle.setAttribute('aria-label', `병기스타일 테마: ${current} (누르면 ${NAMES[nextMode(mode)]}, 길게 누르면 목록)`);
+        menuItems.forEach(item => item.setAttribute('aria-checked', String(item.dataset.themeOption === mode)));
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', THEME_COLORS[resolved]);
         if (persist) {
           try {
-            localStorage.setItem('intosh-theme', mode);
+            localStorage.setItem(STORAGE_KEY, mode);
           } catch (error) {
             /* 저장소를 사용할 수 없어도 테마 전환은 유지한다. */
           }
         }
+        scheduleBoundary();
       }
 
-      let savedTheme = 'auto';
-      try {
-        savedTheme = normalizeMode(localStorage.getItem('intosh-theme')) || 'auto';
-      } catch (error) {
-        savedTheme = 'auto';
-      }
-      applyTheme(savedTheme, false);
-
-      let longPressTimer = null;
-      let suppressClick = false;
-
-      function cycleShort(mode) {
-        if (mode === 'auto') return 'light';
-        return { light: 'night', night: 'ultron', ultron: 'light' }[mode];
+      function refreshAuto() {
+        if (currentMode() === 'auto') applyTheme('auto', false);
       }
 
-      function cycleLong(mode) {
-        const index = MODES.indexOf(mode);
-        return MODES[(index + 1) % MODES.length];
+      function openMenu() {
+        themeMenu.hidden = false;
+        themeToggle.setAttribute('aria-expanded', 'true');
+        menuItems[MODES.indexOf(currentMode())].focus();
+      }
+
+      function closeMenu(restoreFocus) {
+        if (themeMenu.hidden) return;
+        themeMenu.hidden = true;
+        themeToggle.setAttribute('aria-expanded', 'false');
+        if (restoreFocus) themeToggle.focus();
+      }
+
+      function endPress() {
+        window.clearTimeout(longPressTimer);
+        press = null;
+      }
+
+      function abortPress() {
+        if (!press) return;
+        endPress();
+        suppressClick = true;
       }
 
       themeToggle.addEventListener('pointerdown', event => {
-        if (typeof event.button === 'number' && event.button !== 0) return;
+        if (!event.isPrimary || event.button !== 0) return;
+        endPress();
         suppressClick = false;
+        press = { x: event.clientX, y: event.clientY };
         longPressTimer = window.setTimeout(() => {
+          press = null;
           suppressClick = true;
-          applyTheme(cycleLong(document.documentElement.dataset.theme || 'auto'));
+          openMenu();
         }, 500);
       });
-      ['pointerup', 'pointercancel', 'pointerleave'].forEach(eventName => {
-        themeToggle.addEventListener(eventName, () => window.clearTimeout(longPressTimer));
+      themeToggle.addEventListener('pointermove', event => {
+        if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 10) abortPress();
       });
-      themeToggle.addEventListener('pointercancel', () => { suppressClick = false; });
-      themeToggle.addEventListener('contextmenu', event => event.preventDefault());
-      themeToggle.addEventListener('click', () => {
-        if (suppressClick) {
-          suppressClick = false;
+      themeToggle.addEventListener('pointerup', endPress);
+      themeToggle.addEventListener('pointercancel', abortPress);
+      themeToggle.addEventListener('pointerleave', abortPress);
+      themeToggle.addEventListener('blur', abortPress);
+      window.addEventListener('blur', abortPress);
+      themeToggle.addEventListener('mousedown', event => event.preventDefault());
+      themeToggle.addEventListener('contextmenu', event => {
+        event.preventDefault();
+        if (press) {
+          endPress();
+          suppressClick = true;
+        }
+        openMenu();
+      });
+      themeToggle.addEventListener('click', event => {
+        // 길게 누른 뒤 손을 뗄 때의 click만 무시한다. 키보드 click(detail 0)은 항상 처리한다.
+        const ignore = suppressClick && event.detail !== 0;
+        suppressClick = false;
+        if (ignore) return;
+        if (!themeMenu.hidden) {
+          closeMenu(true);
           return;
         }
-        const mode = document.documentElement.dataset.theme || 'auto';
-        applyTheme(cycleShort(mode));
+        applyTheme(nextMode(currentMode()));
       });
+      themeToggle.addEventListener('keydown', event => {
+        if (event.key === 'ArrowDown' || event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+          event.preventDefault();
+          openMenu();
+        } else if (event.key === 'Escape') {
+          closeMenu(true);
+        }
+      });
+      themeMenu.addEventListener('keydown', event => {
+        const index = menuItems.indexOf(document.activeElement);
+        const targets = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: menuItems.length - 1 };
+        if (event.key in targets) {
+          event.preventDefault();
+          menuItems[(targets[event.key] + menuItems.length) % menuItems.length].focus();
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          closeMenu(true);
+        } else if (event.key === 'Tab') {
+          closeMenu(true);
+        }
+      });
+      themeMenu.addEventListener('contextmenu', event => event.preventDefault());
+      themeControl.addEventListener('focusout', event => {
+        if (event.relatedTarget && !themeControl.contains(event.relatedTarget)) closeMenu(false);
+      });
+      document.addEventListener('pointerdown', event => {
+        if (!themeControl.contains(event.target)) closeMenu(false);
+      }, true);
 
-      window.setInterval(() => {
-        if (document.documentElement.dataset.theme !== 'auto') return;
-        const resolved = resolveMode('auto');
-        if (resolved !== document.documentElement.dataset.themeResolved) applyTheme('auto', false);
-      }, 60_000);
+      let savedTheme = 'auto';
+      try {
+        savedTheme = normalizeMode(localStorage.getItem(STORAGE_KEY)) || 'auto';
+      } catch (error) {
+        savedTheme = 'auto';
+      }
+      applyTheme(savedTheme);
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) refreshAuto();
+      });
+      window.addEventListener('pageshow', refreshAuto);
+      window.addEventListener('focus', refreshAuto);
+      window.addEventListener('storage', event => {
+        if (event.key === STORAGE_KEY) applyTheme(event.newValue, false);
+      });
+      // 실행 중 기기 시각이나 시간대가 바뀌는 경우를 위한 보조 확인
+      window.setInterval(refreshAuto, 60_000);
 
       function updateClock() {
         document.getElementById('clock').textContent = new Intl.DateTimeFormat('ko-KR', {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'intosh-shell-20270101-1';
+const CACHE_NAME = 'intosh-shell-20270101-2';
 const SHELL_FILES = [
   '/',
   '/favicon-32.png',

@@ -33,7 +33,6 @@ const input = document.querySelector("#commandInput");
 const greeting = document.querySelector("#greeting");
 const clock = document.querySelector("#clock");
 const themeToggle = document.querySelector("#themeToggle");
-const themeColor = document.querySelector('meta[name="theme-color"]');
 
 function resolveCommand(raw) {
   const value = raw.trim().replace(/\s+/g, " ");
@@ -96,109 +95,226 @@ function updateTime() {
   clock.textContent = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit" }).format(now);
 }
 
-const THEME_MODES = ["auto", "light", "night", "ultron"];
-const THEME_ICONS = { auto: "◐", light: "☀", night: "☾", ultron: "◈" };
-const THEME_COLORS = { light: "#f5f1e8", night: "#111513", ultron: "#121316" };
+const MODES = ['auto', 'light', 'night', 'ultron'];
+const NAMES = { auto: '자동', light: '라이트', night: '나이트', ultron: '울트론' };
+const ICON_BODIES = {
+  auto: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/>',
+  light: '<path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><path d="M12 9V6.5M12 17.5V15M9 12H6.5M17.5 12H15" stroke-width="1.4"/>',
+  night: '<circle cx="12" cy="12" r="9" stroke-dasharray="15.4 3.45" transform="rotate(-80 12 12)"/><circle cx="12" cy="12" r="5" stroke-width="1.4"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/>',
+  ultron: '<path d="M6 4v9a6 6 0 0 0 12 0V4"/>'
+};
+const THEME_COLORS = { light: '#f7efe3', night: '#0c1420', ultron: '#121316' };
+const STORAGE_KEY = 'intosharp-theme';
+const themeControl = themeToggle.closest('.theme-control');
+const themeMenu = document.getElementById('themeMenu');
+let boundaryTimer = 0;
+let longPressTimer = 0;
+let press = null;
+let suppressClick = false;
 
 function normalizeMode(value) {
-  switch (String(value || "").trim().toLowerCase()) {
-    case "auto":
-    case "system":
-      return "auto";
-    case "light":
-    case "friday":
-    case "medium":
-    case "day":
-    case "daylight":
-      return "light";
-    case "night":
-    case "dark":
-    case "jarvis":
-      return "night";
-    case "ultron":
-      return "ultron";
+  switch (String(value || '').trim().toLowerCase()) {
+    case 'auto':
+    case 'system':
+      return 'auto';
+    case 'light':
+    case 'friday':
+    case 'medium':
+    case 'day':
+    case 'daylight':
+      return 'light';
+    case 'night':
+    case 'dark':
+    case 'jarvis':
+      return 'night';
+    case 'ultron':
+      return 'ultron';
     default:
       return null;
   }
 }
 
 function resolveMode(mode) {
-  if (mode !== "auto") return mode;
+  if (mode !== 'auto') return mode;
   const hour = new Date().getHours();
-  return hour >= 6 && hour < 18 ? "light" : "night";
+  return hour >= 6 && hour < 18 ? 'light' : 'night';
 }
 
-function themeLabel(mode, resolved) {
-  if (mode === "auto") return `자동 테마 · 현재 ${resolved === "light" ? "라이트" : "나이트"}`;
-  return { light: "나이트 테마로 전환", night: "울트론 테마로 전환", ultron: "라이트 테마로 전환" }[mode];
+function currentMode() {
+  return document.documentElement.dataset.theme || 'auto';
+}
+
+function nextMode(mode) {
+  return { auto: 'light', light: 'night', night: 'ultron', ultron: 'light' }[mode];
+}
+
+function themeIcon(mode) {
+  return `<svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICON_BODIES[mode]}</svg>`;
+}
+
+const menuItems = MODES.map(mode => {
+  const item = document.createElement('button');
+  item.type = 'button';
+  item.tabIndex = -1;
+  item.setAttribute('role', 'menuitemradio');
+  item.dataset.themeOption = mode;
+  item.innerHTML = `${themeIcon(mode)}<span>${NAMES[mode]}</span>`;
+  item.addEventListener('click', () => {
+    applyTheme(mode);
+    closeMenu(true);
+  });
+  themeMenu.appendChild(item);
+  return item;
+});
+
+function scheduleBoundary() {
+  window.clearTimeout(boundaryTimer);
+  if (currentMode() !== 'auto') return;
+  const now = new Date();
+  const next = new Date(now);
+  const hour = now.getHours();
+  next.setHours(hour < 6 ? 6 : hour < 18 ? 18 : 30, 0, 0, 0);
+  boundaryTimer = window.setTimeout(refreshAuto, next - now + 50);
 }
 
 function applyTheme(theme, persist = true) {
-  const mode = normalizeMode(theme) || "auto";
+  const mode = normalizeMode(theme) || 'auto';
   const resolved = resolveMode(mode);
   document.documentElement.dataset.theme = mode;
   document.documentElement.dataset.themeResolved = resolved;
   document.documentElement.dataset.mode = mode;
-  themeToggle.textContent = THEME_ICONS[mode];
-  themeToggle.setAttribute("aria-label", themeLabel(mode, resolved));
-  themeColor.setAttribute("content", THEME_COLORS[resolved]);
+  if (themeToggle.dataset.icon !== mode) {
+    themeToggle.dataset.icon = mode;
+    themeToggle.innerHTML = themeIcon(mode);
+  }
+  const current = mode === 'auto' ? `자동, 지금 ${NAMES[resolved]}` : NAMES[mode];
+  themeToggle.setAttribute('aria-label', `병기스타일 테마: ${current} (누르면 ${NAMES[nextMode(mode)]}, 길게 누르면 목록)`);
+  menuItems.forEach(item => item.setAttribute('aria-checked', String(item.dataset.themeOption === mode)));
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', THEME_COLORS[resolved]);
   if (persist) {
     try {
-      localStorage.setItem("intosharp-theme", mode);
+      localStorage.setItem(STORAGE_KEY, mode);
     } catch (error) {
       /* 저장소를 사용할 수 없어도 테마 전환은 유지한다. */
     }
   }
+  scheduleBoundary();
 }
 
-let savedTheme = "auto";
-try {
-  savedTheme = normalizeMode(localStorage.getItem("intosharp-theme")) || "auto";
-} catch (error) {
-  savedTheme = "auto";
-}
-applyTheme(savedTheme, false);
-
-let longPressTimer = null;
-let suppressClick = false;
-
-function cycleShort(mode) {
-  if (mode === "auto") return "light";
-  return { light: "night", night: "ultron", ultron: "light" }[mode];
+function refreshAuto() {
+  if (currentMode() === 'auto') applyTheme('auto', false);
 }
 
-function cycleLong(mode) {
-  const index = THEME_MODES.indexOf(mode);
-  return THEME_MODES[(index + 1) % THEME_MODES.length];
+function openMenu() {
+  themeMenu.hidden = false;
+  themeToggle.setAttribute('aria-expanded', 'true');
+  menuItems[MODES.indexOf(currentMode())].focus();
 }
 
-themeToggle.addEventListener("pointerdown", event => {
-  if (typeof event.button === "number" && event.button !== 0) return;
+function closeMenu(restoreFocus) {
+  if (themeMenu.hidden) return;
+  themeMenu.hidden = true;
+  themeToggle.setAttribute('aria-expanded', 'false');
+  if (restoreFocus) themeToggle.focus();
+}
+
+function endPress() {
+  window.clearTimeout(longPressTimer);
+  press = null;
+}
+
+function abortPress() {
+  if (!press) return;
+  endPress();
+  suppressClick = true;
+}
+
+themeToggle.addEventListener('pointerdown', event => {
+  if (!event.isPrimary || event.button !== 0) return;
+  endPress();
   suppressClick = false;
+  press = { x: event.clientX, y: event.clientY };
   longPressTimer = window.setTimeout(() => {
+    press = null;
     suppressClick = true;
-    applyTheme(cycleLong(document.documentElement.dataset.theme || "auto"));
+    openMenu();
   }, 500);
 });
-["pointerup", "pointercancel", "pointerleave"].forEach(eventName => {
-  themeToggle.addEventListener(eventName, () => window.clearTimeout(longPressTimer));
+themeToggle.addEventListener('pointermove', event => {
+  if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 10) abortPress();
 });
-themeToggle.addEventListener("pointercancel", () => { suppressClick = false; });
-themeToggle.addEventListener("contextmenu", event => event.preventDefault());
-themeToggle.addEventListener("click", () => {
-  if (suppressClick) {
-    suppressClick = false;
+themeToggle.addEventListener('pointerup', endPress);
+themeToggle.addEventListener('pointercancel', abortPress);
+themeToggle.addEventListener('pointerleave', abortPress);
+themeToggle.addEventListener('blur', abortPress);
+window.addEventListener('blur', abortPress);
+themeToggle.addEventListener('mousedown', event => event.preventDefault());
+themeToggle.addEventListener('contextmenu', event => {
+  event.preventDefault();
+  if (press) {
+    endPress();
+    suppressClick = true;
+  }
+  openMenu();
+});
+themeToggle.addEventListener('click', event => {
+  // 길게 누른 뒤 손을 뗄 때의 click만 무시한다. 키보드 click(detail 0)은 항상 처리한다.
+  const ignore = suppressClick && event.detail !== 0;
+  suppressClick = false;
+  if (ignore) return;
+  if (!themeMenu.hidden) {
+    closeMenu(true);
     return;
   }
-  const mode = document.documentElement.dataset.theme || "auto";
-  applyTheme(cycleShort(mode));
+  applyTheme(nextMode(currentMode()));
 });
+themeToggle.addEventListener('keydown', event => {
+  if (event.key === 'ArrowDown' || event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+    event.preventDefault();
+    openMenu();
+  } else if (event.key === 'Escape') {
+    closeMenu(true);
+  }
+});
+themeMenu.addEventListener('keydown', event => {
+  const index = menuItems.indexOf(document.activeElement);
+  const targets = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: menuItems.length - 1 };
+  if (event.key in targets) {
+    event.preventDefault();
+    menuItems[(targets[event.key] + menuItems.length) % menuItems.length].focus();
+  } else if (event.key === 'Escape') {
+    event.preventDefault();
+    closeMenu(true);
+  } else if (event.key === 'Tab') {
+    closeMenu(true);
+  }
+});
+themeMenu.addEventListener('contextmenu', event => event.preventDefault());
+themeControl.addEventListener('focusout', event => {
+  if (event.relatedTarget && !themeControl.contains(event.relatedTarget)) closeMenu(false);
+});
+document.addEventListener('pointerdown', event => {
+  if (!themeControl.contains(event.target)) closeMenu(false);
+}, true);
 
-window.setInterval(() => {
-  if (document.documentElement.dataset.theme !== "auto") return;
-  const resolved = resolveMode("auto");
-  if (resolved !== document.documentElement.dataset.themeResolved) applyTheme("auto", false);
-}, 60_000);
+let savedTheme = 'auto';
+try {
+  savedTheme = normalizeMode(localStorage.getItem(STORAGE_KEY)) || 'auto';
+} catch (error) {
+  savedTheme = 'auto';
+}
+applyTheme(savedTheme);
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) refreshAuto();
+});
+window.addEventListener('pageshow', refreshAuto);
+window.addEventListener('focus', refreshAuto);
+window.addEventListener('storage', event => {
+  if (event.key === STORAGE_KEY) applyTheme(event.newValue, false);
+});
+// 실행 중 기기 시각이나 시간대가 바뀌는 경우를 위한 보조 확인
+window.setInterval(refreshAuto, 60_000);
 
 updateTime();
 setInterval(updateTime, 30_000);
