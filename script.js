@@ -107,7 +107,7 @@ const THEME_COLORS = { light: '#f7efe3', night: '#0c1420', ultron: '#121316' };
 const STORAGE_KEY = 'intosharp-theme';
 const themeControl = themeToggle.closest('.theme-control');
 const themeMenu = document.getElementById('themeMenu');
-let boundaryTimer = 0;
+const darkScheme = window.matchMedia('(prefers-color-scheme: dark)');
 let longPressTimer = 0;
 let press = null;
 let suppressClick = false;
@@ -136,8 +136,7 @@ function normalizeMode(value) {
 
 function resolveMode(mode) {
   if (mode !== 'auto') return mode;
-  const hour = new Date().getHours();
-  return hour >= 6 && hour < 18 ? 'light' : 'night';
+  return darkScheme.matches ? 'night' : 'light';
 }
 
 function currentMode() {
@@ -167,16 +166,6 @@ const menuItems = MODES.map(mode => {
   return item;
 });
 
-function scheduleBoundary() {
-  window.clearTimeout(boundaryTimer);
-  if (currentMode() !== 'auto') return;
-  const now = new Date();
-  const next = new Date(now);
-  const hour = now.getHours();
-  next.setHours(hour < 6 ? 6 : hour < 18 ? 18 : 30, 0, 0, 0);
-  boundaryTimer = window.setTimeout(refreshAuto, next - now + 50);
-}
-
 function applyTheme(theme, persist = true) {
   const mode = normalizeMode(theme) || 'auto';
   const resolved = resolveMode(mode);
@@ -187,8 +176,7 @@ function applyTheme(theme, persist = true) {
     themeToggle.dataset.icon = mode;
     themeToggle.innerHTML = themeIcon(mode);
   }
-  const current = mode === 'auto' ? `자동, 지금 ${NAMES[resolved]}` : NAMES[mode];
-  themeToggle.setAttribute('aria-label', `병기스타일 테마: ${current} (누르면 ${NAMES[nextMode(mode)]}, 길게 누르면 목록)`);
+  themeToggle.setAttribute('aria-label', `병기스타일 테마: ${NAMES[mode]}. 누르면 ${NAMES[nextMode(mode)]}, 길게 누르면 목록`);
   menuItems.forEach(item => item.setAttribute('aria-checked', String(item.dataset.themeOption === mode)));
   document.querySelector('meta[name="theme-color"]').setAttribute('content', THEME_COLORS[resolved]);
   if (persist) {
@@ -198,7 +186,6 @@ function applyTheme(theme, persist = true) {
       /* 저장소를 사용할 수 없어도 테마 전환은 유지한다. */
     }
   }
-  scheduleBoundary();
 }
 
 function refreshAuto() {
@@ -317,6 +304,7 @@ try {
   savedTheme = 'auto';
 }
 applyTheme(savedTheme);
+darkScheme.addEventListener('change', refreshAuto);
 
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) refreshAuto();
@@ -326,8 +314,6 @@ window.addEventListener('focus', refreshAuto);
 window.addEventListener('storage', event => {
   if (event.key === STORAGE_KEY) applyTheme(event.newValue, false);
 });
-// 실행 중 기기 시각이나 시간대가 바뀌는 경우를 위한 보조 확인
-window.setInterval(refreshAuto, 60_000);
 
 updateTime();
 setInterval(updateTime, 30_000);

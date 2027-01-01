@@ -53,8 +53,7 @@
 
       function resolveMode(mode) {
         if (mode !== 'auto') return mode;
-        const hour = new Date().getHours();
-        return hour >= 6 && hour < 18 ? 'light' : 'night';
+        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'light';
       }
 
       let mode = 'auto';
@@ -190,6 +189,6 @@
 
   <footer><span>intoSharp</span><span>내 시작은, 조금 더 선명하게.</span></footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="script.js?v=20270101-3"></script>
+  <script src="script.js?v=20270101-4"></script>
 </body>
 </html>
